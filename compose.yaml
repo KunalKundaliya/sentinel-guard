@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shadowwatch
+      POSTGRES_USER: shadowwatch
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me-in-production}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U shadowwatch -d shadowwatch" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: shadowwatch
+      DB_USERNAME: shadowwatch
+      DB_PASSWORD: ${DB_PASSWORD:-change-me-in-production}
+    command: php bin/migrate.php
+    restart: "no"
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: shadowwatch
+      DB_USERNAME: shadowwatch
+      DB_PASSWORD: ${DB_PASSWORD:-change-me-in-production}
+      SESSION_SECURE: "false"
+    ports:
+      - "8080:8080"
+
+  worker:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: shadowwatch
+      DB_USERNAME: shadowwatch
+      DB_PASSWORD: ${DB_PASSWORD:-change-me-in-production}
+    command: php bin/worker.php
+
+volumes:
+  postgres_data:

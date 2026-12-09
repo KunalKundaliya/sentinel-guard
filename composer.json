@@ -1,0 +1,19 @@
+{
+    "name": "shadowwatch/platform",
+    "description": "SHADOWWATCH - Lightweight, self-hosted application security monitoring platform",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.3",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-json": "*",
+        "ext-openssl": "*",
+        "ext-mbstring": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "ShadowWatch\\": "src/"
+        }
+    }
+}
